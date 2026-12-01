@@ -125,7 +125,7 @@ class ResourceTypeRegistry
             $resources[$type] = [
                 'model' => $class,
                 'policy' => $policyModel,
-                'rowScoped' => $hasExplicitPolicy && $view->getNumberOfParameters() > 1,
+                'rowScoped' => $view->getNumberOfParameters() > 1,
                 'hasAccess' => method_exists($model, 'scopeHasAccess'),
             ];
         }

@@ -152,16 +152,21 @@ class ObjectController extends Controller
                 $this->badParameter('sort', 'Sort must be a comma-separated string.');
             }
 
-            foreach (array_filter(explode(',', $sort)) as $sortField) {
+            $sortFields = array_values(array_filter(explode(',', $sort)));
+            foreach ($sortFields as $sortField) {
                 if ($sortField !== 'id') {
                     $this->badParameter('sort', "Unsupported sort: $sortField");
                 }
 
                 $query->orderBy($query->getModel()->getQualifiedKeyName());
             }
+
+            if ($sortFields === []) {
+                $query->orderBy($query->getModel()->getQualifiedKeyName());
+            }
         }
 
-        if ($sort === null || $sort === '') {
+        if ($sort === null) {
             $query->orderBy($query->getModel()->getQualifiedKeyName());
         }
     }

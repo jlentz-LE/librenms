@@ -182,7 +182,13 @@ class ObjectController extends Controller
         $page = $request->integer('page.number', 1);
         $perPage = $request->integer('page.size', ResourceRequest::DEFAULT_PAGE_SIZE);
 
-        if (! $resource['rowScoped'] || $resource['hasAccess']) {
+        if (! $resource['rowScoped']) {
+            $this->authorize('view', $resource['policy']);
+
+            return $query->paginate(perPage: $perPage, page: $page);
+        }
+
+        if ($resource['hasAccess']) {
             return $query->paginate(perPage: $perPage, page: $page);
         }
 

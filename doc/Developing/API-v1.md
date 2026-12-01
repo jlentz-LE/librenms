@@ -89,6 +89,12 @@ result with `php artisan route:list --path=api/v1`.
   like every other path segment: `/alerts/{id}/acknowledge`,
   `/devices/{id}/acknowledge-alerts`.
 
+## Read-only model objects
+
+The `/objects` endpoints expose concrete models only when Laravel has a `viewAny` and `view` policy for the model, or the model inherits device, port, or bill access through a related-model base class. The type catalog is filtered with the token user's `viewAny` policy. Collection queries use `hasAccess($user)` when the model defines that scope; when a per-record policy has no scope, rows are authorized before pagination. Item requests always authorize the model or its parent.
+
+The generic `ObjectResource` honors Eloquent hidden fields, removes credential-like and configuration attributes, and emits permitted device, port, or bill parent relationships. Add a dedicated resource when a model needs a narrower field contract, richer relationships, or model-specific filtering. The object endpoints are read-only; write actions stay on dedicated endpoints with their existing policy abilities.
+
 ## Relationships
 
 - Use relationships, not foreign key attributes: a port has `relationships.device`,

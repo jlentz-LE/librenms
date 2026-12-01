@@ -32,6 +32,8 @@ tags:
     description: Monitored devices and their relationships.
   - name: Ports
     description: Monitored interfaces and their relationships.
+  - name: Objects
+    description: Read-only model objects visible to the token's user.
 paths:
   /health:
     get:
@@ -72,6 +74,95 @@ paths:
           content:
             application/vnd.api+json:
               schema: { $ref: '#/components/schemas/SystemDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /objects:
+    get:
+      tags: [Objects]
+      operationId: listObjectTypes
+      summary: List accessible object types
+      description: Returns only model resource types the token's user can view.
+      responses:
+        '200':
+          description: Resource types and their collection links.
+          content:
+            application/vnd.api+json:
+              schema: { $ref: '#/components/schemas/ObjectTypesDocument' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /objects/{type}:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        description: Resource type returned by GET /objects.
+        schema: { type: string }
+    get:
+      tags: [Objects]
+      operationId: listObjects
+      summary: List objects of one type
+      description: Collections are restricted by the model's view policy and access scope.
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - name: sort
+          in: query
+          description: The generic endpoint supports ascending ID order only.
+          schema: { type: string, enum: [id], default: id }
+        - name: filter[id]
+          in: query
+          description: Filter by ID. Operators eq, neq, in, and not_in are also supported as filter[id][operator].
+          schema: { type: string }
+        - name: include
+          in: query
+          description: Include the permitted parent relationship when this resource has one.
+          schema: { type: string, enum: [device, port, bill] }
+      responses:
+        '200':
+          description: A page of objects.
+          content:
+            application/vnd.api+json:
+              schema: { $ref: '#/components/schemas/ObjectCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /objects/{type}/{id}:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        description: Resource type returned by GET /objects.
+        schema: { type: string }
+      - name: id
+        in: path
+        required: true
+        description: Primary key of the object.
+        schema: { type: string }
+    get:
+      tags: [Objects]
+      operationId: getObject
+      summary: Show one object
+      parameters:
+        - name: include
+          in: query
+          description: Include the permitted parent relationship when this resource has one.
+          schema: { type: string, enum: [device, port, bill] }
+      responses:
+        '200':
+          description: One object.
+          content:
+            application/vnd.api+json:
+              schema: { $ref: '#/components/schemas/ObjectDocument' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -382,6 +473,69 @@ components:
     NullableDateTime:
       type: [string, 'null']
       format: date-time
+    ObjectResource:
+      type: object
+      required: [id, type, attributes]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        attributes:
+          type: object
+          additionalProperties: true
+        relationships:
+          type: object
+          additionalProperties: true
+        links:
+          type: object
+          additionalProperties: true
+    ObjectDocument:
+      type: object
+      required: [jsonapi, links, data]
+      properties:
+        jsonapi: { $ref: '#/components/schemas/JsonApiVersion' }
+        links: { $ref: '#/components/schemas/SelfLinks' }
+        data: { $ref: '#/components/schemas/ObjectResource' }
+    ObjectCollection:
+      type: object
+      required: [jsonapi, links, data, meta]
+      properties:
+        jsonapi: { $ref: '#/components/schemas/JsonApiVersion' }
+        links:
+          type: object
+          additionalProperties: { type: [string, 'null'], format: uri }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/ObjectResource' }
+        meta:
+          type: object
+          properties:
+            page:
+              type: object
+              properties:
+                currentPage: { type: integer }
+                lastPage: { type: integer }
+                perPage: { type: integer }
+                total: { type: integer }
+    ObjectTypesDocument:
+      type: object
+      required: [jsonapi, links, meta]
+      properties:
+        jsonapi: { $ref: '#/components/schemas/JsonApiVersion' }
+        links: { $ref: '#/components/schemas/SelfLinks' }
+        meta:
+          type: object
+          properties:
+            resources:
+              type: array
+              items:
+                type: object
+                required: [type, links]
+                properties:
+                  type: { type: string }
+                  links:
+                    type: object
+                    properties:
+                      self: { type: string, format: uri }
     SingleDocument:
       type: object
       required: [jsonapi, links, data]

@@ -23,4 +23,8 @@ Route::middleware(['auth:sanctum', 'can:api.access'])->group(function (): void {
 
     Route::apiResource('ports', V1\PortController::class)->only(['index', 'show']);
     Route::get('ports/{port}/device', [V1\DeviceController::class, 'showForPort'])->name('ports.device');
+
+    Route::get('objects', [V1\ObjectController::class, 'types'])->name('objects.index');
+    Route::get('objects/{type}', [V1\ObjectController::class, 'index'])->name('objects.list');
+    Route::get('objects/{type}/{id}', [V1\ObjectController::class, 'show'])->name('objects.show');
 });
